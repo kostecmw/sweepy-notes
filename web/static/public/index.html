@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
+  <meta name="robots" content="noindex">
+  <title>Note – Sweepy Notes</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Sweepy Notes</h1>
+      <p class="muted">Notes that can be opened once</p>
+    </header>
+
+    <section id="view-message" data-view>
+      <h2 id="message-title" tabindex="-1">Loading…</h2>
+      <p id="message-text">If this message stays, the browser is not supported or JavaScript is disabled. The note was not opened: use the link in a recent Chrome, Edge, Firefox or Safari.</p>
+      <div class="actions"><button id="message-action" type="button" hidden></button></div>
+    </section>
+
+    <section id="view-read" data-view hidden>
+      <h2 tabindex="-1">Available</h2>
+      <p id="read-remaining"></p>
+      <div class="notice">
+        <p>The note can be opened <strong>only once</strong>. Before you continue:</p>
+        <ul>
+          <li>Use a stable connection. If it breaks, the content is lost.</li>
+          <li>If this page was opened inside a messenger or another app, open the link in Chrome, Edge, Firefox or Safari instead. Files may fail to download here, and the note cannot be opened again.</li>
+          <li>Save what you need before you close or reload the page.</li>
+        </ul>
+      </div>
+      <p id="read-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button id="read" type="button">Read</button></div>
+    </section>
+
+    <section id="view-progress" data-view hidden>
+      <h2 id="progress-title" tabindex="-1"></h2>
+      <progress id="progress-bar" aria-labelledby="progress-title"></progress>
+      <p id="progress-text" class="muted"></p>
+    </section>
+
+    <section id="view-content" data-view hidden>
+      <h2 tabindex="-1">The note</h2>
+      <p class="notice">The note cannot be opened again. Save what you need before you close or reload this page.</p>
+      <div id="content-text-part">
+        <div class="heading">
+          <h3>Text</h3>
+          <button id="content-copy" type="button" class="secondary">Copy</button>
+        </div>
+        <pre id="content-text" dir="auto"></pre>
+      </div>
+      <div id="content-files-part">
+        <h3>Files</h3>
+        <p class="muted hint">Open only files you expect from the author.</p>
+        <ul id="content-files" class="files"></ul>
+      </div>
+    </section>
+
+    <section id="view-manage" data-view hidden>
+      <h2 id="manage-title" tabindex="-1"></h2>
+      <p id="manage-text"></p>
+      <p id="manage-error" class="error" role="alert" hidden></p>
+      <div id="manage-actions" class="actions">
+        <button id="manage-refresh" type="button" class="secondary">Refresh</button>
+        <button id="manage-revoke" type="button" class="danger">Revoke</button>
+      </div>
+      <div id="manage-confirm" hidden>
+        <p>Revoke the note? The content will be deleted and the recipient will not be able to open it.</p>
+        <div class="actions">
+          <button id="manage-yes" type="button" class="danger">Revoke the note</button>
+          <button id="manage-no" type="button" class="secondary">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

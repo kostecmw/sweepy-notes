@@ -1,0 +1,82 @@
+# Production additions to compose.yaml: HTTPS on both entrances. See docs/deployment.md.
+# Used through COMPOSE_FILE in .env, so paths are relative to the directory of compose.yaml.
+#
+# CREATE_ACCESS=network: the internal entrance (profile "network") creates notes for the VPN or LAN.
+# CREATE_ACCESS=public: there is no internal entrance, anyone creates notes on the public one.
+# .env turns the profile on with COMPOSE_PROFILES=${CREATE_ACCESS}.
+
+# The proxies use the network of the host. Ports published by Docker bypass ufw and hide the
+# addresses of IPv6 clients; ordinary sockets do neither.
+x-proxy: &proxy
+  image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+  network_mode: host
+  read_only: true
+  # Root without privileges: it can bind the ports and read files that belong to root.
+  cap_drop: [ALL]
+  cap_add: [NET_BIND_SERVICE]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/run/caddy:mode=0700", "/data", "/config"]
+  # Retries until the address exists, for example until the VPN is up.
+  restart: unless-stopped
+  stop_grace_period: 35s
+  logging: &logging
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+services:
+  app:
+    environment:
+      CREATE_ACCESS: ${CREATE_ACCESS:?set it in .env}
+      PUBLIC_BASE_URL: https://${PUBLIC_HOST:?set it in .env}
+      # The service refuses to start if they are equal while CREATE_ACCESS is network.
+      CREATE_BASE_URL: https://${CREATE_HOST:-${PUBLIC_HOST}}
+      CREATE_ALLOWED_NETWORKS: ${CREATE_ALLOWED_NETWORKS:-}
+      # The proxies reach the service from the address of the host in this network.
+      TRUSTED_PROXIES: ${FRONT_GATEWAY:-172.31.91.1}
+    # Nothing is published: only the host itself reaches the service.
+    ports: !reset []
+    networks:
+      front:
+        ipv4_address: ${FRONT_APP:-172.31.91.2}
+      db:
+    logging: *logging
+
+  db:
+    logging: *logging
+
+  proxy-public:
+    <<: *proxy
+    command: ["caddy", "run", "--config", "/etc/caddy/public.Caddyfile"]
+    # Certificates and the ACME account must survive restarts; see deploy/caddy/tls.
+    tmpfs: ["/run/caddy:mode=0700", "/config"]
+    environment:
+      SITE_HOST: ${PUBLIC_HOST}
+      SITE_BIND: ${PUBLIC_BIND:?set it in .env}
+      UPSTREAM: ${FRONT_APP:-172.31.91.2}:8080
+      # "acme": Caddy gets the certificate from ACME_CA itself. "files": from CERT_DIR/public.
+      TLS_MODE: ${TLS_MODE:?set it in .env}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    volumes:
+      - ./deploy/caddy:/etc/caddy:ro
+      - ${CERT_DIR:-/etc/sweepy/certs}/public:/certs:ro
+      - caddy:/data
+
+  # Only for CREATE_ACCESS=network. Its address is not public, so its certificate is always a file.
+  proxy-internal:
+    <<: *proxy
+    profiles: [network]
+    command: ["caddy", "run", "--config", "/etc/caddy/internal.Caddyfile"]
+    environment:
+      SITE_HOST: ${CREATE_HOST:-}
+      # Not checked here, because the profile may be off; Caddy refuses to start without them.
+      SITE_BIND: ${INTERNAL_BIND:-}
+      SITE_NETWORKS: ${CREATE_ALLOWED_NETWORKS:-}
+      UPSTREAM: ${FRONT_APP:-172.31.91.2}:8081
+      TLS_MODE: files
+    volumes:
+      - ./deploy/caddy:/etc/caddy:ro
+      - ${CERT_DIR:-/etc/sweepy/certs}/internal:/certs:ro
+
+volumes:
+  # Caddy data of the public entrance: certificates from ACME. Unlike content, it may be backed up.
+  caddy:

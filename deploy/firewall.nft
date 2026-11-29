@@ -1,0 +1,21 @@
+#!/usr/sbin/nft -f
+# An example of the rules for the entrances of Sweepy Notes, loaded by nftables next to other tables.
+# Replace the addresses and interfaces. The table only limits ports 80 and 443 to the right
+# interfaces; it does not protect the rest of the server.
+table inet sweepy
+delete table inet sweepy
+
+define internal_if = "wg0"
+define internal_addr = 10.0.0.2
+define employees = { 10.0.0.0/24 }
+
+table inet sweepy {
+	chain input {
+		# Before other tables. "accept" here does not skip the rules of the others.
+		type filter hook input priority filter - 10; policy accept;
+
+		# Linux answers for the address of one interface on another, so the interface is checked too.
+		ip daddr $internal_addr tcp dport { 80, 443 } iifname != { $internal_if, "lo" } drop
+		ip daddr $internal_addr tcp dport { 80, 443 } iifname $internal_if ip saddr != $employees drop
+	}
+}

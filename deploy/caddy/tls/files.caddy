@@ -1,0 +1,2 @@
+# Certificates from files that belong to root; see docs/deployment.md.
+tls /certs/fullchain.pem /certs/privkey.pem

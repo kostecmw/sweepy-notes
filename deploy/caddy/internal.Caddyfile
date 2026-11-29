@@ -1,0 +1,30 @@
+# The internal entrance: creation.
+{
+	import options.caddy
+	import tls/{$TLS_MODE}-options.caddy
+}
+
+import site.caddy
+
+https://{$SITE_HOST} {
+	bind {$SITE_BIND}
+	import tls
+	# The service checks the same list again.
+	@outside not remote_ip {$SITE_NETWORKS}
+	handle @outside {
+		respond 403
+	}
+	handle {
+		import upstream
+	}
+}
+
+http://{$SITE_HOST} {
+	bind {$SITE_BIND}
+	import redirect
+}
+
+http://, https:// {
+	bind {$SITE_BIND}
+	abort
+}

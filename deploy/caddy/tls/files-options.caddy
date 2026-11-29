@@ -1,0 +1,2 @@
+# Global options when certificates come from files: no ACME, no requests to other servers.
+auto_https off

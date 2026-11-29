@@ -1,0 +1,5 @@
+# A certificate from the ACME CA, Let's Encrypt by default; it needs ports 80 and 443 of
+# SITE_BIND reachable from the internet and DNS pointing to them.
+tls {
+	ca {$ACME_CA}
+}

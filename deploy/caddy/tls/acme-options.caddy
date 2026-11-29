@@ -1,0 +1,4 @@
+# Global options when Caddy gets certificates itself. It keeps them in /data, which must persist
+# restarts: otherwise every start asks the CA again and soon hits its rate limits. Redirects are
+# configured by the sites themselves.
+auto_https disable_redirects

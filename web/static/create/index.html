@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
+  <meta name="robots" content="noindex">
+  <title>Sweepy Notes</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/create.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Sweepy Notes</h1>
+      <p class="muted">Notes that can be opened once</p>
+    </header>
+
+    <section id="view-message" data-view>
+      <h2 id="message-title" tabindex="-1">Loading…</h2>
+      <p id="message-text">If this message stays, the browser is not supported or JavaScript is disabled. Use a recent Chrome, Edge, Firefox or Safari.</p>
+      <div class="actions"><button id="message-action" type="button" hidden></button></div>
+    </section>
+
+    <section id="view-landing" data-view hidden>
+      <h2 tabindex="-1">Send a secret that can be read once</h2>
+      <p>Sweepy Notes passes a password, a key or a file to one person. Chats and mailboxes keep only a link that stops working after one use.</p>
+      <ol class="steps">
+        <li><strong>Write a note.</strong> A text and up to 10 files, 25 MiB in total.</li>
+        <li><strong>Send the link.</strong> The note is encrypted in your browser. The key is only in the link, the server never gets it.</li>
+        <li><strong>It opens once.</strong> When the recipient reads the note, or the time you chose runs out, it is deleted.</li>
+      </ol>
+      <p class="muted">A second link shows you whether the note was opened and lets you revoke it.</p>
+      <div class="actions"><button id="landing-create" type="button">Create a note</button></div>
+    </section>
+
+    <section id="view-form" data-view hidden>
+      <h2 tabindex="-1">New note</h2>
+      <p>The text and files are encrypted in this browser. The server never gets the key.</p>
+      <!-- The fields have no names and the policy forbids submitting, so nothing can get into an address. -->
+      <form id="form" novalidate autocomplete="off">
+        <p id="form-error" class="error" role="alert" tabindex="-1" hidden></p>
+
+        <label for="text">Text</label>
+        <textarea id="text" rows="8" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto" aria-describedby="text-size"></textarea>
+        <p id="text-size" class="muted hint"></p>
+
+        <!-- Files and the lifetime are folded behind the line; the button shows what they hold. -->
+        <div class="more">
+          <button id="more" type="button" aria-expanded="false" aria-controls="extras" aria-label="Files and lifetime" aria-describedby="more-summary">
+            <span class="plus" aria-hidden="true"></span><span id="more-summary"></span>
+          </button>
+        </div>
+
+        <div id="extras" hidden>
+          <div class="heading">
+            <span class="label">Files</span>
+            <button id="files-add" type="button" class="secondary small" aria-describedby="file-total">Add files</button>
+          </div>
+          <input id="files" type="file" multiple autocomplete="off" hidden>
+          <ul id="file-list" class="files"></ul>
+          <p id="file-total" class="muted hint"></p>
+
+          <label for="lifetime">Delete if not opened within</label>
+          <div class="row">
+            <input id="lifetime" type="text" inputmode="numeric" maxlength="12" autocomplete="off" required>
+            <select id="lifetime-unit" aria-label="Unit of time" autocomplete="off"></select>
+          </div>
+        </div>
+
+        <p class="notice">The note can be opened <strong>only once</strong>. If the connection breaks while it is being opened, the content is lost. Keep the original until the recipient confirms.</p>
+        <div class="actions"><button type="submit">Create note</button></div>
+      </form>
+    </section>
+
+    <section id="view-progress" data-view hidden>
+      <h2 id="progress-title" tabindex="-1"></h2>
+      <progress id="progress-bar" aria-labelledby="progress-title"></progress>
+      <p id="progress-text" class="muted"></p>
+    </section>
+
+    <section id="view-failed" data-view hidden>
+      <h2 tabindex="-1">The note was not created</h2>
+      <p id="failed-text" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="failed-retry" type="button">Try again</button>
+        <button id="failed-edit" type="button" class="secondary">Back to the note</button>
+      </div>
+    </section>
+
+    <section id="view-links" data-view hidden>
+      <h2 tabindex="-1">The note is ready</h2>
+      <p id="links-expiry"></p>
+      <p class="notice">These links are shown only now. The server does not have them.</p>
+
+      <label for="read-link">Link for the recipient</label>
+      <div class="row">
+        <input id="read-link" type="text" readonly autocomplete="off" spellcheck="false">
+        <button id="read-copy" type="button">Copy</button>
+      </div>
+      <p class="muted hint">Whoever opens it first gets the note. Do not open it yourself.</p>
+
+      <label for="manage-link">Link for you</label>
+      <div class="row">
+        <input id="manage-link" type="text" readonly autocomplete="off" spellcheck="false">
+        <button id="manage-copy" type="button" class="secondary">Copy</button>
+      </div>
+      <p class="muted hint">Shows the status and revokes the note. It cannot open the note. <a id="manage-open" target="_blank" rel="noopener noreferrer">Check the status</a></p>
+
+      <div class="actions"><button id="links-new" type="button" class="secondary">Create another note</button></div>
+    </section>
+  </main>
+</body>
+</html>

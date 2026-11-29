@@ -1,0 +1,6 @@
+# The images are already loaded into the server of the stand.
+services:
+  app: {build: !reset null, image: "sweepy-stand-app", pull_policy: never}
+  db: {image: "sweepy-stand-db", pull_policy: never}
+  proxy-public: {image: "sweepy-stand-caddy", pull_policy: never}
+  proxy-internal: {image: "sweepy-stand-caddy", pull_policy: never}

@@ -1,0 +1,33 @@
+# Parts of the sites of both proxies.
+
+(tls) {
+	import tls/{$TLS_MODE}.caddy
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	header -Via
+}
+
+(redirect) {
+	header -Server
+	redir https://{$SITE_HOST}{uri} 308
+}
+
+(upstream) {
+	reverse_proxy {$UPSTREAM} {
+		# X-Forwarded-For is replaced with the address of the client: Caddy trusts no proxy before it.
+		# A request is never repeated. Without reused connections and these headers the
+		# HTTP client inside Caddy has no reason to repeat it either.
+		lb_retries 0
+		header_up -Idempotency-Key
+		header_up -X-Idempotency-Key
+		# The body is sent when the service asks for it. Otherwise a refusal before that would be
+		# lost, because the connection closes while the proxy is still sending.
+		header_up Expect 100-continue
+		transport http {
+			keepalive off
+			compression off
+			dial_timeout 5s
+			expect_continue_timeout 30s
+		}
+	}
+}

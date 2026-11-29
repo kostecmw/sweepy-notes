@@ -1,0 +1,11 @@
+.git
+.ai-docs
+docs
+node_modules
+web/node_modules
+web/dist/*
+!web/dist/.gitkeep
+bin
+.env
+deploy
+scripts

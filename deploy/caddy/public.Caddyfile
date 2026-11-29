@@ -1,0 +1,23 @@
+# The public entrance: reading, status and revocation; also creation when CREATE_ACCESS is public.
+{
+	import options.caddy
+	import tls/{$TLS_MODE}-options.caddy
+}
+
+import site.caddy
+
+https://{$SITE_HOST} {
+	bind {$SITE_BIND}
+	import tls
+	import upstream
+}
+
+http://{$SITE_HOST} {
+	bind {$SITE_BIND}
+	import redirect
+}
+
+http://, https:// {
+	bind {$SITE_BIND}
+	abort
+}

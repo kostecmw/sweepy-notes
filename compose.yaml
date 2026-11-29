@@ -1,0 +1,78 @@
+name: sweepy
+
+services:
+  app:
+    build: .
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://sweepy.localhost:8080}
+      # Empty only when CREATE_ACCESS is public.
+      CREATE_BASE_URL: ${CREATE_BASE_URL-http://create.sweepy.localhost:8081}
+      # "network": creation on its own listener for CREATE_ALLOWED_NETWORKS. "public": anyone
+      # creates on the public listener; the other one is not opened.
+      CREATE_ACCESS: ${CREATE_ACCESS:-network}
+      PUBLIC_LISTEN_ADDR: ":8080"
+      CREATE_LISTEN_ADDR: ":8081"
+      DATABASE_URL: postgres://sweepy:${POSTGRES_PASSWORD:?set it in .env}@db:5432/sweepy?sslmode=disable
+      CONTENT_DIR: /content
+      DEFAULT_TTL_SECONDS: ${DEFAULT_TTL_SECONDS:-300}
+      STORAGE_QUOTA_BYTES: ${STORAGE_QUOTA_BYTES:-5368709120}
+      STORAGE_MIN_FREE_BYTES: ${STORAGE_MIN_FREE_BYTES:-1073741824}
+      # Empty means that nobody can create notes.
+      CREATE_ALLOWED_NETWORKS: ${CREATE_ALLOWED_NETWORKS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      CREATE_RATE_PER_MINUTE: ${CREATE_RATE_PER_MINUTE:-60}
+      PUBLIC_RATE_PER_MINUTE: ${PUBLIC_RATE_PER_MINUTE:-120}
+      MAX_CONCURRENT_UPLOADS: ${MAX_CONCURRENT_UPLOADS:-16}
+    # Loopback only: the service must not be reachable from the local network. Docker hides
+    # the addresses of some clients behind the gateway of the network, so the address check
+    # of the service does not replace this.
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "[::1]:8080:8080"
+      - "127.0.0.1:8081:8081"
+      - "[::1]:8081:8081"
+    volumes:
+      # Encrypted note contents. Must never be included in backups.
+      - content:/content
+    networks: [front, db]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    stop_grace_period: 35s
+
+  db:
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: sweepy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: sweepy
+    volumes:
+      # PostgreSQL 18 and later use /var/lib/postgresql instead.
+      - db:/var/lib/postgresql/data
+    networks: [db]
+    healthcheck:
+      # Over TCP: the temporary server used for initialization listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sweepy", "-d", "sweepy"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  # A fixed gateway: connections through the published ports come from its address.
+  front:
+    ipam:
+      config:
+        - subnet: ${FRONT_SUBNET:-172.31.91.0/29}
+          gateway: ${FRONT_GATEWAY:-172.31.91.1}
+  db:
+    internal: true
+
+volumes:
+  content:
+  db:
